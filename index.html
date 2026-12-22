@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 학교 급식</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px 16px;
+      min-height: 100vh;
+      font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: #f3f6fb;
+      color: #263247;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 40px auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header .emoji {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+      color: #243b63;
+    }
+
+    header p {
+      margin: 0;
+      color: #7b8798;
+      font-size: 14px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 5px 25px rgba(40, 60, 90, 0.08);
+    }
+
+    .date-area {
+      margin-bottom: 24px;
+    }
+
+    .date-area label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    input[type="date"] {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #dce3ed;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #263247;
+      background: #fff;
+      outline: none;
+    }
+
+    input[type="date"]:focus {
+      border-color: #527bdc;
+    }
+
+    .meal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #edf0f5;
+      padding-bottom: 15px;
+      margin-bottom: 18px;
+    }
+
+    .meal-header h2 {
+      font-size: 20px;
+      margin: 0;
+      color: #294b85;
+    }
+
+    .meal-type {
+      background: #eaf0ff;
+      color: #4267b2;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    #menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    #menu li {
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      background: #f7f9fd;
+      border-radius: 9px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    #menu li::before {
+      content: "🍽️";
+      margin-right: 10px;
+    }
+
+    .calorie {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #fff7e8;
+      color: #a36b17;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .message {
+      text-align: center;
+      padding: 35px 10px;
+      color: #7c8798;
+      line-height: 1.8;
+    }
+
+    .message .icon {
+      font-size: 42px;
+      margin-bottom: 12px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px 10px;
+      color: #71809a;
+    }
+
+    .error {
+      color: #d34b4b;
+    }
+
+    .today-button {
+      display: block;
+      width: 100%;
+      margin-top: 15px;
+      padding: 12px;
+      background: #edf2ff;
+      border: none;
+      border-radius: 10px;
+      color: #4267b2;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .today-button:hover {
+      background: #dfe8ff;
+    }
+
+    footer {
+      text-align: center;
+      color: #a0a9b7;
+      font-size: 12px;
+      margin-top: 22px;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 15px;
+      }
+
+      .container {
+        margin: 20px auto;
+      }
+
+      .card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <header>
+      <div class="emoji">🍱</div>
+      <h1>우리 학교 급식</h1>
+      <p>오늘은 어떤 맛있는 점심이 나올까요?</p>
+    </header>
+
+    <main class="card">
+
+      <div class="date-area">
+        <label for="datePicker">📅 급식 날짜 선택</label>
+        <input type="date" id="datePicker">
+        <button class="today-button" id="todayButton">
+          오늘 급식 보기
+        </button>
+      </div>
+
+      <div class="meal-header">
+        <h2>🍚 점심 메뉴</h2>
+        <span class="meal-type">중식</span>
+      </div>
+
+      <div id="result">
+        <div class="loading">급식 정보를 불러오는 중입니다...</div>
+      </div>
+
+    </main>
+
+    <footer>
+      데이터 출처 : 나이스 교육정보 개방 포털
+      <br>
+      서울 당곡고등학교
+    </footer>
+
+  </div>
+
+  <script>
+    // 학교 정보
+    const API_URL =
+      "https://open.neis.go.kr/hub/mealServiceDietInfo";
+
+    const SCHOOL = {
+      educationCode: "B10",
+      schoolCode: "7010073",
+      mealCode: "2"
+    };
+
+    const datePicker = document.getElementById("datePicker");
+    const result = document.getElementById("result");
+    const todayButton = document.getElementById("todayButton");
+
+    // 한국 시간 기준 오늘 날짜
+    function getKoreaToday() {
+      const now = new Date();
+
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(now);
+
+      const values = {};
+
+      parts.forEach(part => {
+        values[part.type] = part.value;
+      });
+
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+
+    // 날짜를 YYYYMMDD 형식으로 변환
+    function formatDate(date) {
+      return date.replaceAll("-", "");
+    }
+
+    // 날짜 표시
+    function displayDate(date) {
+      const [year, month, day] = date.split("-");
+
+      return `${year}년 ${Number(month)}월 ${Number(day)}일`;
+    }
+
+    // 알레르기 번호 및 불필요한 태그 제거
+    function cleanMenu(menu) {
+      return menu
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<[^>]*>/g, "")
+        .split("\n")
+        .map(item =>
+          item
+            .replace(/\s*\(\d+(?:\.\d+)*\)\s*/g, "")
+            .replace(/&nbsp;/g, " ")
+            .replace(/&amp;/g, "&")
+            .trim()
+        )
+        .filter(item => item.length > 0);
+    }
+
+    // 급식 조회
+    async function loadMeal(date) {
+      result.innerHTML = `
+        <div class="loading">
+          🍳 급식 정보를 불러오는 중입니다...
+        </div>
+      `;
+
+      const params = new URLSearchParams({
+        Type: "json",
+        ATPT_OFCDC_SC_CODE: SCHOOL.educationCode,
+        SD_SCHUL_CODE: SCHOOL.schoolCode,
+        MMEAL_SC_CODE: SCHOOL.mealCode,
+        MLSV_YMD: formatDate(date)
+      });
+
+      try {
+        const response = await fetch(
+          `${API_URL}?${params.toString()}`
+        );
+
+        if (!response.ok) {
+          throw new Error("서버 응답 오류");
+        }
+
+        const data = await response.json();
+
+        // 급식 데이터가 없는 경우
+        if (!data.mealServiceDietInfo) {
+          showNoMeal();
+          return;
+        }
+
+        const rows = data.mealServiceDietInfo[1]?.row;
+
+        if (!rows || rows.length === 0) {
+          showNoMeal();
+          return;
+        }
+
+        // 해당 날짜의 급식 정보
+        const meal = rows.find(
+          row => row.MLSV_YMD === formatDate(date)
+        );
+
+        if (!meal || !meal.DDISH_NM) {
+          showNoMeal();
+          return;
+        }
+
+        showMeal(meal, date);
+
+      } catch (error) {
+        console.error("급식 조회 오류:", error);
+
+        result.innerHTML = `
+          <div class="message error">
+            <div class="icon">⚠️</div>
+            <strong>급식 정보를 불러오지 못했습니다.</strong>
+            <br>
+            인터넷 연결이나 나이스 API 상태를 확인해 주세요.
+            <br>
+            잠시 후 다시 시도해 주세요.
+          </div>
+        `;
+      }
+    }
+
+    // 급식 표시
+    function showMeal(meal, date) {
+      const menus = cleanMenu(meal.DDISH_NM);
+
+      if (menus.length === 0) {
+        showNoMeal();
+        return;
+      }
+
+      const menuHTML = menus.map(menu =>
+        `<li>${escapeHTML(menu)}</li>`
+      ).join("");
+
+      const calorie = meal.CAL_INFO
+        ? escapeHTML(meal.CAL_INFO)
+        : "칼로리 정보 없음";
+
+      result.innerHTML = `
+        <div style="
+          font-size: 14px;
+          color: #8793a5;
+          margin-bottom: 15px;
+        ">
+          ${displayDate(date)}
+        </div>
+
+        <ul id="menu">
+          ${menuHTML}
+        </ul>
+
+        <div class="calorie">
+          🔥 총 열량 : ${calorie}
+        </div>
+      `;
+    }
+
+    // HTML 특수문자 처리
+    function escapeHTML(text) {
+      return String(text).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    // 급식이 없는 날
+    function showNoMeal() {
+      result.innerHTML = `
+        <div class="message">
+          <div class="icon">🥲</div>
+          <strong>오늘은 급식이 없습니다.</strong>
+          <br>
+          급식이 제공되지 않는 날이에요.
+          <br>
+          다른 날짜를 선택해 주세요!
+        </div>
+      `;
+    }
+
+    // 날짜 선택 시 급식 조회
+    datePicker.addEventListener("change", () => {
+      if (datePicker.value) {
+        loadMeal(datePicker.value);
+      }
+    });
+
+    // 오늘 급식 버튼
+    todayButton.addEventListener("click", () => {
+      const today = getKoreaToday();
+
+      datePicker.value = today;
+      loadMeal(today);
+    });
+
+    // 처음 페이지를 열었을 때 오늘 급식 표시
+    const today = getKoreaToday();
+
+    datePicker.value = today;
+    loadMeal(today);
+
+  </script>
+
+</body>
+</html>
